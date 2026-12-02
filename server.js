@@ -66,7 +66,7 @@ async function captainRatings(r){const ids=r.captains.slice();let data=await Pro
 
 const localArt=new Map();
 function serveArt(p,res){
- const file=p==='/assets/pocket-lounge.webp'?'pocket-lounge':p==='/assets/hero-roster.webp'?'hero-roster':null;
+ const file=p==='/assets/pocket-lounge.webp'?'pocket-lounge':p==='/assets/hero-roster.webp'?'hero-roster':p==='/assets/city-window.webp'?'city-window':null;
  if(!file)return false;
  let bytes=localArt.get(file);
  if(!bytes){const full=path.join(__dirname,file+'.webp');bytes=fs.existsSync(full)?fs.readFileSync(full):Buffer.from(fs.readFileSync(path.join(__dirname,file+'.b64'),'utf8').trim(),'base64');if(bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP')error('Asset not available',500);localArt.set(file,bytes)}
