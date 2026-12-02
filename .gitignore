@@ -2,3 +2,5 @@ rooms.json
 rooms.json.tmp
 .env
 node_modules/
+community.json
+community.json.tmp
