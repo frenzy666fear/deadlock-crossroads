@@ -1,5 +1,5 @@
 (function(root){
-const heroes=['Abrams','Bebop','Calico','Dynamo','Grey Talon','Haze','Holliday','Infernus','Ivy','Kelvin','Lady Geist','Lash','McGinnis','Mirage','Mo & Krill','Paradox','Pocket','Seven','Shiv','Sinclair','Vindicta','Viscous','Warden','Wraith','Yamato','Vyper'];
+const heroes=["Abrams","Apollo","Baba","Bebop","Billy","Calico","Celeste","Deadman Danny","The Doorman","Drifter","Dynamo","Graves","Grey Talon","Haze","Holliday","Infernus","Ivy","Kelvin","Lady Geist","Lash","McGinnis","Mina","Mirage","Mo & Krill","Nurse Harrow","Paige","Paradox","Pocket","Rat King","Rem","Seven","Shiv","Silver","Sinclair","Solomon","Venator","Victor","Vindicta","Violet","Viscous","Vyper","Warden","Wraith","Yamato"];
 const names=['Mercury','Bishop','North','Rook','Sable','Kite','Warden','Morrow','Atlas','Noir','Vesper','Crow'];
 const snake=[0,1,1,0,0,1,1,0,0,1];
 const captainOrder=[['ban',0],['ban',1],['ban',0],['ban',1],['ban',0],['ban',1],...Array.from({length:12},(_,i)=>['pick',[0,1,1,0][i%4]])];
