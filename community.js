@@ -14,7 +14,17 @@ function self(id){const u=state.users[id];if(!u)return null;return {...publicUse
 function getUser(id){const u=state.users[id];if(!u)fail('Войдите через Steam',401);return u}
 function rememberSteam(p){let u=state.users[p.id]||{id:p.id,display:'steam',role:'player',joined:Date.now()};if(p.profileLoaded||!u.steamName){u.steamName=p.name;u.steamAvatar=p.avatarHash||'';u.profileLoaded=!!p.profileLoaded}state.users[p.id]=u;return self(p.id)}
 function init(rooms){return (async()=>{if(process.env.DATABASE_URL){const {Pool}=require('pg');pool=new Pool({connectionString:process.env.DATABASE_URL,max:3,connectionTimeoutMillis:10000});await pool.query('CREATE TABLE IF NOT EXISTS crossroads_state (id integer PRIMARY KEY, payload jsonb NOT NULL)');let result=await pool.query('SELECT payload FROM crossroads_state WHERE id=1');if(result.rows[0]){let x=result.rows[0].payload;if(x.community?.users&&Array.isArray(x.community.events))state=x.community;if(Array.isArray(x.rooms))rooms.splice(0,rooms.length,...x.rooms)}else await save(rooms)}ready=true})()}
-function save(rooms){const snapshot=JSON.stringify({community:state,rooms});if(pool){const task=queue.catch(()=>{}).then(()=>pool.query('INSERT INTO crossroads_state (id,payload) VALUES (1,$1::jsonb) ON CONFLICT (id) DO UPDATE SET payload=EXCLUDED.payload',[snapshot]));queue=task;return task.then(()=>{})}fs.writeFileSync(file+'.tmp',JSON.stringify(state),{mode:0o600});fs.renameSync(file+'.tmp',file);return Promise.resolve()}
+function save(rooms){pruneSessions();const snapshot=JSON.stringify({community:state,rooms});if(pool){const task=queue.catch(()=>{}).then(()=>pool.query('INSERT INTO crossroads_state (id,payload) VALUES (1,$1::jsonb) ON CONFLICT (id) DO UPDATE SET payload=EXCLUDED.payload',[snapshot]));queue=task;return task.then(()=>{})}fs.writeFileSync(file+'.tmp',JSON.stringify(state),{mode:0o600});fs.renameSync(file+'.tmp',file);return Promise.resolve()}
+
+const SESSION_AGE=30*24*60*60*1000;
+function sessionKey(sid){return typeof sid==='string'&&/^[a-f0-9]{48}$/.test(sid)?crypto.createHash('sha256').update(sid).digest('hex'):null}
+function sessionStore(){if(!state.sessions||typeof state.sessions!=='object'||Array.isArray(state.sessions))state.sessions={};return state.sessions}
+function pruneSessions(now=Date.now()){let store=sessionStore(),changed=false;for(const [k,v] of Object.entries(store))if(!v||!Number.isFinite(v.exp)||v.exp<=now||!state.users[v.id]){delete store[k];changed=true}return changed}
+function issueSession(sid,id,now=Date.now()){getUser(id);const key=sessionKey(sid);if(!key)fail('Invalid session');pruneSessions(now);sessionStore()[key]={id,exp:now+SESSION_AGE};return SESSION_AGE/1000}
+function readSession(sid,now=Date.now()){const key=sessionKey(sid);if(!key)return null;const v=sessionStore()[key];return v&&v.exp>now&&state.users[v.id]?v:null}
+function revokeSession(sid){const key=sessionKey(sid);if(!key||!sessionStore()[key])return false;delete sessionStore()[key];return true}
+function renewSession(sid,now=Date.now()){let v=readSession(sid,now);if(!v||v.exp-now>23*86400000)return false;v.exp=now+SESSION_AGE;return true}
+
 function changeDisplay(id,value){let u=getUser(id);if(!['steam','twitch'].includes(value)||value==='twitch'&&!u.twitch)fail('Сначала привяжите Twitch');u.display=value;return self(id)}
 function unlink(id){let u=getUser(id);u.twitch=null;u.display='steam';return self(id)}
 function changeRole(actor,id,next){if(actor!==OWNER)fail('Доступ запрещён',403);if(id===OWNER||!['player','streamer'].includes(next)||!state.users[id])fail('Нельзя изменить эту роль');state.users[id].role=next;return self(id)}
@@ -37,4 +47,4 @@ else fail('Неизвестное действие');
 return eventView(e,actor)}
 function refreshRooms(id,rooms){let u=state.users[id];if(!u)return;let p=publicUser(u);for(let r of rooms){for(let old of [r.owner,...r.players,...r.teams.flat()])if(old?.id===id)Object.assign(old,p)}}
 setInterval(()=>{let now=Date.now();for(let [k,v] of attempts)if(v.exp<now)attempts.delete(k)},60000).unref();
-module.exports={OWNER,role,canHost,publicUser,self,rememberSteam,init,save,changeDisplay,unlink,changeRole,listUsers,twitchConfigured,twitchStart,twitchFinish,listEvents,createEvent,changeEvent,refreshRooms,persistent:()=>!!pool,ready:()=>ready};
+module.exports={SESSION_AGE,issueSession,readSession,revokeSession,renewSession,pruneSessions,OWNER,role,canHost,publicUser,self,rememberSteam,init,save,changeDisplay,unlink,changeRole,listUsers,twitchConfigured,twitchStart,twitchFinish,listEvents,createEvent,changeEvent,refreshRooms,persistent:()=>!!pool,ready:()=>ready};
