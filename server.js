@@ -70,7 +70,7 @@ function serveArt(p,res){
  if(!file)return false;
  let bytes=localArt.get(file);
  if(!bytes){const full=path.join(__dirname,file+'.webp');bytes=fs.existsSync(full)?fs.readFileSync(full):Buffer.from(fs.readFileSync(path.join(__dirname,file+'.b64'),'utf8').trim(),'base64');if(bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP')error('Asset not available',500);localArt.set(file,bytes)}
- res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public,max-age=86400','Content-Length':bytes.length});res.end(bytes);return true;
+ res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public,max-age=0,must-revalidate','Content-Length':bytes.length});res.end(bytes);return true;
 }
 
 const server=http.createServer(async(req,res)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');try{let u=new URL(req.url,BASE),p=u.pathname,ck=cookies(req),session=sessions.get(ck.sid),user=session&&session.exp>Date.now()?C.self(session.user.id):null;
