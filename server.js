@@ -63,8 +63,19 @@ async function statRating(id){
 }
 async function captainRatings(r){const ids=r.captains.slice();let data=await Promise.all(ids.map(statRating));if(r.phase==='waiting'&&ids.every((id,i)=>r.captains[i]===id))r.captainRatings=data}
 
+
+const localArt=new Map();
+function serveArt(p,res){
+ const file=p==='/assets/pocket-lounge.webp'?'pocket-lounge':p==='/assets/hero-roster.webp'?'hero-roster':null;
+ if(!file)return false;
+ let bytes=localArt.get(file);
+ if(!bytes){const full=path.join(__dirname,file+'.webp');bytes=fs.existsSync(full)?fs.readFileSync(full):Buffer.from(fs.readFileSync(path.join(__dirname,file+'.b64'),'utf8').trim(),'base64');if(bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP')error('Asset not available',500);localArt.set(file,bytes)}
+ res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public,max-age=86400','Content-Length':bytes.length});res.end(bytes);return true;
+}
+
 const server=http.createServer(async(req,res)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');try{let u=new URL(req.url,BASE),p=u.pathname,ck=cookies(req),session=sessions.get(ck.sid),user=session&&session.exp>Date.now()?C.self(session.user.id):null;
 if(req.method==='POST'&&req.headers.origin!==origin)error('Недопустимый источник запроса',403);
+if(req.method==='GET'&&p.startsWith('/assets/')&&serveArt(p,res))return;
 if(req.method==='GET'&&p==='/api/avatar')return await steamAvatar(u.searchParams.get('hash'),res);
 if(req.method==='GET'&&p==='/api/mascot')return await mascot(res);
 if(req.method==='GET'&&p==='/api/portrait')return await portrait(u.searchParams.get('hero'),res);
